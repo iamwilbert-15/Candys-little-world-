@@ -1,0 +1,62 @@
+
+name: Build Candy's Little World APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Extraer proyecto
+        run: |
+          unzip -q Candys-Little-World-GitHub-APK.zip -d extracted
+
+      - name: Instalar Capacitor
+        working-directory: extracted/candywork
+        run: npm install
+
+      - name: Crear proyecto Android
+        working-directory: extracted/candywork
+        run: npx cap add android
+
+      - name: Configurar pantalla horizontal
+        working-directory: extracted/candywork
+        run: |
+          sed -i 's/<activity /<activity android:screenOrientation="landscape" /' android/app/src/main/AndroidManifest.xml
+
+      - name: Sincronizar juego
+        working-directory: extracted/candywork
+        run: npx cap sync android
+
+      - name: Construir APK
+        working-directory: extracted/candywork
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Descargar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Candys-Little-World-APK
+          path: extracted/candywork/android/app/build/outputs/apk/debug/app-debug.apk
+          
